@@ -1,0 +1,3 @@
+2026-11-27 21:14:24 | INFO    | netscope | NetScope 1.0.0 prêt
+2026-11-27 21:14:25 | INFO    | netscope | Loaded 83 OUI entries from oui_seed.csv
+2026-11-27 21:14:43 | INFO    | netscope | Scan 1 completed: 15 devices, 14 new, 13718 ms

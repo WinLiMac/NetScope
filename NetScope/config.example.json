@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "allowed_networks": [],
+  "allow_private_only": true,
+  "max_hosts_per_scan": 512,
+  "ping_timeout_ms": 800,
+  "max_workers": 32,
+  "resolve_hostnames": true,
+  "hostname_timeout_s": 1.5,
+  "traffic_sample_ms": 1000,
+  "max_connections_stored": 500
+}

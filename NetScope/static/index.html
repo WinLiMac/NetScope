@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NetScope — Analyse réseau locale</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 32h38M32 13c8 8 8 30 0 38M32 13c-8 8-8 30 0 38" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".75"/><circle cx="32" cy="32" r="5" fill="currentColor"/></svg>
+        </div>
+        <div><strong>NetScope</strong><span>LOCAL NETWORK INTELLIGENCE</span></div>
+      </div>
+
+      <nav class="nav" aria-label="Navigation principale">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">◫</span> Tableau de bord</button>
+        <button class="nav-item" data-view="devices"><span class="nav-icon">▤</span> Appareils</button>
+        <button class="nav-item" data-view="traffic"><span class="nav-icon">⌁</span> Trafic &amp; protocoles</button>
+        <button class="nav-item" data-view="topology"><span class="nav-icon">◇</span> Topologie</button>
+        <button class="nav-item" data-view="history"><span class="nav-icon">◷</span> Historique</button>
+        <button class="nav-item" data-view="reports"><span class="nav-icon">▧</span> Rapports</button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Paramètres</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="safety-note"><span class="safety-dot"></span> Analyses limitées aux réseaux autorisés</div>
+        <div class="version" id="version-label">NetScope v1.0.0</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menu-toggle" aria-label="Afficher le menu">☰</button>
+        <div class="network-chip" id="network-chip">
+          <span class="chip-dot"></span><span id="network-label">Détection du réseau…</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="live-status" id="live-status"><span></span> Prêt</span>
+          <button class="btn btn-primary" id="scan-btn">
+            <span class="btn-icon">⟳</span> Lancer une analyse
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ============================ DASHBOARD ============================ -->
+        <section class="view active" id="view-dashboard">
+          <div class="page-heading">
+            <div><h1>Tableau de bord</h1><p>Vue synthétique de votre réseau local et de la dernière analyse.</p></div>
+            <span class="badge ghost" id="last-scan-badge">Aucune analyse</span>
+          </div>
+
+          <div class="scan-panel panel" id="scan-panel">
+            <div class="scan-panel-head">
+              <div>
+                <strong id="scan-panel-title">Analyse du réseau local</strong>
+                <p id="scan-panel-sub">Cliquez sur « Lancer une analyse » pour découvrir les appareils présents.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="cancel-scan-btn" hidden>Annuler</button>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="scan-progress"></div></div>
+            <div class="scan-panel-foot"><span id="scan-target">—</span><span id="scan-message">En attente</span></div>
+          </div>
+
+          <div class="stats-grid" id="dashboard-stats">
+            <div class="stat-card"><span class="stat-label">Appareils détectés</span><strong class="stat-value" data-stat="devices">—</strong><span class="stat-meta">dernière analyse</span></div>
+            <div class="stat-card accent-green"><span class="stat-label">Nouveaux appareils</span><strong class="stat-value" data-stat="new">—</strong><span class="stat-meta">jamais vus auparavant</span></div>
+            <div class="stat-card accent-purple"><span class="stat-label">Connexions actives</span><strong class="stat-value" data-stat="connections">—</strong><span class="stat-meta">table des sockets</span></div>
+            <div class="stat-card accent-amber"><span class="stat-label">Durée d'analyse</span><strong class="stat-value" data-stat="duration">—</strong><span class="stat-meta">ms</span></div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head"><h2>Protocoles actifs</h2><span class="hint">par port observé</span></div>
+              <div id="dashboard-protocols" class="chart-host"><p class="empty">Lancez une analyse pour visualiser les protocoles.</p></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>Débit réseau en direct</h2><button class="icon-btn" id="refresh-traffic" title="Actualiser">⟳</button></div>
+              <div id="traffic-chart" class="chart-host"><p class="empty">Échantillonnage des compteurs système…</p></div>
+              <div class="rate-legend"><span><i class="dot cyan"></i> Réception</span><span><i class="dot green"></i> Envoi</span><span class="hint" id="traffic-source"></span></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Appareils récents</h2><button class="link-btn" data-view="devices">Voir tout →</button></div>
+            <div class="table-scroll"><table class="data-table" id="dashboard-devices">
+              <thead><tr><th>Adresse IP</th><th>MAC</th><th>Nom d'hôte</th><th>Fabricant</th><th>Détection</th><th>État</th></tr></thead>
+              <tbody><tr><td colspan="6" class="empty">Aucun appareil enregistré.</td></tr></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <!-- ============================= DEVICES ============================= -->
+        <section class="view" id="view-devices">
+          <div class="page-heading">
+            <div><h1>Appareils</h1><p>Inventaire des appareils observés sur les réseaux autorisés.</p></div>
+            <span class="badge" id="devices-count">0 appareils</span>
+          </div>
+          <div class="panel">
+            <div class="toolbar">
+              <div class="search-box"><span>⌕</span><input id="device-search" type="search" placeholder="Rechercher IP, MAC, hôte, fabricant…" autocomplete="off"></div>
+              <select id="device-filter" aria-label="Filtrer les appareils">
+                <option value="all">Tous les appareils</option>
+                <option value="new">Nouveaux appareils</option>
+                <option value="local">Cette machine</option>
+                <option value="icmp">Réponse ICMP</option>
+                <option value="arp">Table ARP</option>
+              </select>
+              <span class="hint" id="device-filter-info"></span>
+            </div>
+            <div class="table-scroll"><table class="data-table sortable" id="devices-table">
+              <thead><tr>
+                <th data-sort="ip">Adresse IP</th><th data-sort="mac">Adresse MAC</th>
+                <th data-sort="hostname">Nom d'hôte</th><th data-sort="vendor">Fabricant</th>
+                <th data-sort="method">Détection</th><th data-sort="rtt">RTT</th>
+                <th data-sort="seen">Vu le</th><th>État</th>
+              </tr></thead>
+              <tbody><tr><td colspan="8" class="empty">Aucun appareil enregistré. Lancez une analyse.</td></tr></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <!-- ============================= TRAFFIC ============================= -->
+        <section class="view" id="view-traffic">
+          <div class="page-heading">
+            <div><h1>Trafic &amp; protocoles</h1><p>Compteurs système et connexions TCP/UDP observées en temps réel.</p></div>
+            <button class="btn btn-ghost btn-sm" id="traffic-refresh">Actualiser</button>
+          </div>
+          <div class="notice">Les protocoles sont identifiés à partir des ports des connexions actives. NetScope n'effectue pas d'inspection de paquets.</div>
+          <div class="stats-grid" id="traffic-stats">
+            <div class="stat-card"><span class="stat-label">Octets reçus</span><strong class="stat-value" data-stat="rx">—</strong><span class="stat-meta" data-stat="rx-rate">cumul depuis le démarrage</span></div>
+            <div class="stat-card accent-green"><span class="stat-label">Octets envoyés</span><strong class="stat-value" data-stat="tx">—</strong><span class="stat-meta" data-stat="tx-rate">cumul depuis le démarrage</span></div>
+            <div class="stat-card accent-purple"><span class="stat-label">Connexions</span><strong class="stat-value" data-stat="connections">—</strong><span class="stat-meta">sockets actives</span></div>
+            <div class="stat-card accent-amber"><span class="stat-label">Erreurs / rejets</span><strong class="stat-value" data-stat="errors">—</strong><span class="stat-meta">compteurs interface</span></div>
+          </div>
+          <div class="two-col">
+            <div class="panel"><div class="panel-head"><h2>Répartition par service</h2></div><div id="traffic-services" class="chart-host"><p class="empty">Aucune connexion observée.</p></div></div>
+            <div class="panel"><div class="panel-head"><h2>Protocole de transport</h2></div><div id="traffic-transport" class="chart-host"><p class="empty">Aucune connexion observée.</p></div></div>
+          </div>
+          <div class="two-col">
+            <div class="panel"><div class="panel-head"><h2>États des connexions</h2></div><div id="traffic-states" class="chart-host"><p class="empty">—</p></div></div>
+            <div class="panel"><div class="panel-head"><h2>Hôtes distants principaux</h2></div><div class="table-scroll"><table class="data-table compact" id="remote-table"><thead><tr><th>Adresse</th><th>Connexions</th></tr></thead><tbody><tr><td colspan="2" class="empty">—</td></tr></tbody></table></div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h2>Connexions détaillées</h2><span class="hint" id="connections-truncated"></span></div>
+            <div class="table-scroll"><table class="data-table compact" id="connections-table"><thead><tr><th>Transport</th><th>Local</th><th>Distant</th><th>État</th><th>Service</th><th>PID</th></tr></thead><tbody><tr><td colspan="6" class="empty">—</td></tr></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- ============================= TOPOLOGY ============================ -->
+        <section class="view" id="view-topology">
+          <div class="page-heading">
+            <div><h1>Carte du réseau</h1><p>Graphe construit à partir de la passerelle, de la table ARP et des connexions observées.</p></div>
+            <div class="toolbar inline">
+              <select id="topology-scan" aria-label="Choisir une analyse"></select>
+              <button class="icon-btn" id="zoom-out" title="Dézoomer">−</button>
+              <button class="icon-btn" id="zoom-in" title="Zoomer">+</button>
+              <button class="icon-btn" id="zoom-reset" title="Réinitialiser">⤾</button>
+            </div>
+          </div>
+          <div class="topology-layout">
+            <div class="panel topology-panel">
+              <div class="topology-toolbar">
+                <span class="legend-item"><i class="node-dot gateway"></i> Passerelle</span>
+                <span class="legend-item"><i class="node-dot local"></i> Cette machine</span>
+                <span class="legend-item"><i class="node-dot device"></i> Appareil</span>
+                <span class="legend-item"><i class="line-swatch lan"></i> Liaison LAN</span>
+                <span class="legend-item"><i class="line-swatch connection"></i> Connexion observée</span>
+              </div>
+              <div class="topology-canvas" id="topology-canvas">
+                <svg id="topology-svg" role="img" aria-label="Carte interactive du réseau"></svg>
+                <div class="canvas-hint">Glisser les nœuds · molette pour zoomer · clic pour détails</div>
+              </div>
+            </div>
+            <aside class="panel node-inspector" id="node-inspector"><p class="empty">Sélectionnez un nœud pour afficher ses détails.</p></aside>
+          </div>
+        </section>
+
+        <!-- ============================= HISTORY ============================= -->
+        <section class="view" id="view-history">
+          <div class="page-heading"><div><h1>Historique</h1><p>Toutes les analyses enregistrées dans SQLite.</p></div></div>
+          <div class="panel">
+            <div class="table-scroll"><table class="data-table" id="history-table">
+              <thead><tr><th>#</th><th>Début</th><th>Réseau</th><th>Appareils</th><th>Nouveaux</th><th>Durée</th><th>Statut</th><th>Actions</th></tr></thead>
+              <tbody><tr><td colspan="8" class="empty">Aucune analyse enregistrée.</td></tr></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <!-- ============================= REPORTS ============================= -->
+        <section class="view" id="view-reports">
+          <div class="page-heading"><div><h1>Rapports</h1><p>Générez un rapport HTML autonome ou JSON à partir d'une analyse.</p></div></div>
+          <div class="panel report-builder">
+            <div class="form-row"><label for="report-scan">Analyse à exporter</label><select id="report-scan"></select></div>
+            <div class="report-actions">
+              <button class="btn btn-primary" id="report-html-download">Télécharger le rapport HTML</button>
+              <button class="btn btn-ghost" id="report-html-preview">Aperçu</button>
+              <button class="btn btn-ghost" id="report-json-download">Télécharger le JSON</button>
+            </div>
+            <p class="hint">Le rapport HTML est autonome : aucun service externe n'est requis pour l'ouvrir.</p>
+          </div>
+        </section>
+
+        <!-- ============================ SETTINGS ============================= -->
+        <section class="view" id="view-settings">
+          <div class="page-heading"><div><h1>Paramètres</h1><p>Configurez les limites d'analyse et la base d'identification des fabricants.</p></div></div>
+          <div class="notice warning"><strong>Autorisation.</strong> NetScope analyse uniquement les réseaux que vous possédez ou que vous êtes autorisé à surveiller. Par défaut, seuls les sous-réseaux des interfaces locales sont acceptés. Toute plage saisie doit être contenue dans cette liste ou dans une plage explicitement autorisée ci-dessous.</div>
+          <div class="settings-grid">
+            <div class="panel form-panel">
+              <h2>Périmètre d'analyse</h2>
+              <div class="form-row"><label for="cfg-networks">Réseaux autorisés (CIDR, un par ligne)</label><textarea id="cfg-networks" rows="3" placeholder="Laisser vide = réseaux des interfaces locales"></textarea><span class="hint">Exemple : 192.168.1.0/24</span></div>
+              <label class="check-row"><input type="checkbox" id="cfg-private"> Refuser les plages non privées / non link-local</label>
+              <div class="form-row"><label for="cfg-max-hosts">Maximum d'adresses par analyse</label><input id="cfg-max-hosts" type="number" min="1" max="4096"></div>
+              <h2>Découverte</h2>
+              <div class="form-row"><label for="cfg-timeout">Timeout ICMP (ms)</label><input id="cfg-timeout" type="number" min="50" max="5000"></div>
+              <div class="form-row"><label for="cfg-workers">Threads de découverte</label><input id="cfg-workers" type="number" min="1" max="128"></div>
+              <label class="check-row"><input type="checkbox" id="cfg-hostnames"> Résoudre les noms d'hôtes (reverse DNS)</label>
+              <h2>Trafic</h2>
+              <div class="form-row"><label for="cfg-sample">Intervalle d'échantillonnage (ms)</label><input id="cfg-sample" type="number" min="100" max="5000"></div>
+              <div class="form-row"><label for="cfg-records">Connexions conservées par analyse</label><input id="cfg-records" type="number" min="1" max="5000"></div>
+              <button class="btn btn-primary" id="cfg-save">Enregistrer la configuration</button>
+            </div>
+            <div class="panel form-panel">
+              <h2>Base OUI (fabricants)</h2>
+              <p id="oui-status" class="muted">Chargement…</p>
+              <p class="hint">Une liste réduite est incluse. Le registre IEEE complet (~30 000 entrées) peut être importé explicitement une seule fois.</p>
+              <button class="btn btn-ghost" id="oui-update">Importer la base IEEE OUI</button>
+              <h2>Informations système</h2>
+              <dl class="info-list" id="system-info"><dt>Chargement…</dt></dl>
+              <h2>API</h2>
+              <p class="hint">Documentation interactive : <a href="/docs" target="_blank" rel="noopener">/docs</a> · état : <a href="/api/health" target="_blank" rel="noopener">/api/health</a></p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head"><h2 id="modal-title">Détails</h2><button class="icon-btn" id="modal-close" aria-label="Fermer">✕</button></div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/topology.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
